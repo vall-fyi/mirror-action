@@ -1,0 +1,67 @@
+name: vAll Mirror
+description: Keep a live mirror or an append-only backup of this repo on another git host (GitLab, Gitea/Forgejo, Codeberg, Bitbucket, any git server).
+author: vAll
+branding: { icon: copy, color: purple }
+inputs:
+  via:
+    description: "direct: push from this runner with the credentials below. vall: ask Mirror (mirror.vall.fyi) to sync with the destinations set up there."
+    default: direct
+  remote:
+    description: Destination repo URL (https://host/owner/repo.git or git@host:owner/repo.git). direct only.
+    default: ""
+  username:
+    description: User name for the token (GitLab oauth2, GitHub x-access-token, Bitbucket x-token-auth, Gitea your login).
+    default: git
+  token:
+    description: Destination access token that can push (keep it in a secret).
+    default: ""
+  ssh-key:
+    description: Private SSH key with write access at the destination, instead of a token.
+    default: ""
+  known-hosts:
+    description: known_hosts lines for the destination (recommended with ssh-key; otherwise the first key seen is accepted).
+    default: ""
+  mode:
+    description: "backup: append-only, a force-moved ref's old tip is kept under refs/vall-backup/. mirror: force-pushes and deletes propagate."
+    default: backup
+  include:
+    description: Only these refs (space-separated names or globs, e.g. "main refs/tags/*"). Empty = all branches and tags.
+    default: ""
+  exclude:
+    description: Except these refs (e.g. "wip/* dependabot/**").
+    default: ""
+  lfs:
+    description: Push Git LFS objects too (when git-lfs is installed and the repo uses LFS).
+    default: "true"
+  vall-key:
+    description: A Mirror token (vk_live_…). direct mode reports each run to Mirror with it; vall mode needs it (Trigger access).
+    default: ""
+  vall-url:
+    description: Mirror's URL.
+    default: https://mirror.vall.fyi
+  repo:
+    description: owner/name of this repo (defaults to the workflow's repository).
+    default: ${{ github.repository }}
+  source-token:
+    description: Token that can read this repo (defaults to the workflow's GITHUB_TOKEN).
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "${GITHUB_ACTION_PATH}/mirror.sh"
+      env:
+        MIRROR_VIA: ${{ inputs.via }}
+        MIRROR_REMOTE: ${{ inputs.remote }}
+        MIRROR_USERNAME: ${{ inputs.username }}
+        MIRROR_TOKEN: ${{ inputs.token }}
+        MIRROR_SSH_KEY: ${{ inputs.ssh-key }}
+        MIRROR_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        MIRROR_MODE: ${{ inputs.mode }}
+        MIRROR_INCLUDE: ${{ inputs.include }}
+        MIRROR_EXCLUDE: ${{ inputs.exclude }}
+        MIRROR_LFS: ${{ inputs.lfs }}
+        MIRROR_REPO: ${{ inputs.repo }}
+        MIRROR_SOURCE_TOKEN: ${{ inputs.source-token }}
+        VALL_KEY: ${{ inputs.vall-key }}
+        VALL_URL: ${{ inputs.vall-url }}

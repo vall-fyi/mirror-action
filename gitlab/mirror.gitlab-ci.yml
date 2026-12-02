@@ -1,0 +1,27 @@
+# vAll Mirror for GitLab CI: mirror this GitLab project to another git host (same script as the GitHub Action).
+# Usage in .gitlab-ci.yml:
+#   include:
+#     - remote: https://raw.githubusercontent.com/vall-fyi/mirror-action/v1/gitlab/mirror.gitlab-ci.yml
+#   mirror:
+#     extends: .vall-mirror
+#     variables:
+#       MIRROR_REMOTE: https://github.com/acme/api.git
+#       MIRROR_USERNAME: x-access-token
+#       MIRROR_MODE: backup          # or mirror
+#       # MIRROR_INCLUDE: "main refs/tags/*"
+#   + masked CI/CD variables MIRROR_TOKEN (or MIRROR_SSH_KEY + MIRROR_KNOWN_HOSTS) and, optionally, VALL_KEY.
+# Daily instead of on every push: a pipeline schedule, and `rules: [{ if: '$CI_PIPELINE_SOURCE == "schedule"' }]`.
+.vall-mirror:
+  image: alpine:3.22
+  stage: deploy
+  resource_group: vall-mirror        # one mirror job at a time; later ones wait (like a GitHub concurrency group)
+  variables:
+    MIRROR_MODE: backup
+    MIRROR_VERSION: v1
+  rules:
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"
+  before_script:
+    - apk add --no-cache bash git git-lfs openssh-client curl
+  script:
+    - curl -fsSL "https://raw.githubusercontent.com/vall-fyi/mirror-action/${MIRROR_VERSION}/mirror.sh" -o /tmp/mirror.sh
+    - MIRROR_SOURCE="$CI_REPOSITORY_URL" MIRROR_REPO="$CI_PROJECT_PATH" bash /tmp/mirror.sh
